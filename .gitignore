@@ -1,0 +1,8 @@
+__pycache__/
+data/
+out/
+packs/
+*.npz
+*.basalt
+*.safetensors
+items.jsonl
