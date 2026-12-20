@@ -8,8 +8,8 @@ collect them runs the whole model in vLLM. This checkpoint is 106 GB on disk. Th
 decoder layer at a time in BF16, and read only the n-gram table rows that the text needs.
 
 > **Status: early.** This has been run once, on one machine (RTX 3090, 46 GB RAM), with one checkpoint
-> (Unbound v1.4). The fidelity numbers below are done. The task tests (knowledge, code, tool calls) are **still
-> running**, so there is no claim yet that a calibrated pack does better at real work.
+> (Unbound v1.4). The calibrated pack is a measurably closer copy of the original. In the task tests it did **not**
+> score measurably better than the uncalibrated one.
 
 ## Result so far
 
@@ -32,6 +32,22 @@ Limits:
 - KLD measures how closely a pack follows its original. It does not measure whether the model is good.
 - Don't compare these numbers with KLD from other suites or other text.
 
+## Task tests
+
+The same 2,434 questions, seeds, settings and engine for each pack, one attempt each. Correct answers:
+
+| | Stock Qwen4 | Unbound v1.3 | v1.4 uncalibrated | v1.4 calibrated |
+|---|---:|---:|---:|---:|
+| Knowledge (MMLU-Pro, 1,001) | 833 | 820 | 818 | 813 |
+| Tool calls (BFCL, 1,258) | 977 | 1,073 | 1,079 | 1,094 |
+| Code (LiveCodeBench, 175) | 85 | 81 | 83 | 73 |
+
+- All three Unbound packs beat stock at tool calls. The calibrated one is 9.3 points ahead (95% CI 7.2 to 11.4).
+- Calibrated against uncalibrated: tools +1.2 points (p = 0.18), knowledge -0.5 (p = 0.64), code -5.7 (p = 0.11).
+  None of those is a real difference on this evidence. The code set is too small to settle a gap that size.
+- After correcting for 18 comparisons, only the three tool-call wins over stock hold up.
+- The v1.3 pack was made by someone else with different settings.
+
 ## Files
 
 | File | What it does |
@@ -39,8 +55,8 @@ Limits:
 | `calib_stats_layerwise.py` | Collects expert statistics layer by layer and writes the `.npz` that `convert.py --expert-stats` reads |
 | `merge_stats.py` | Adds up statistics that were collected in parts |
 | `ref_layerwise.py` | Builds a quality-suite reference from a BF16 checkpoint, the same layer-by-layer way |
-| `taskbench/tb.py` | Paired task test: same questions, seeds and engine for each pack. First full run in progress |
-| `results/` | Scorer output for the table above |
+| `taskbench/tb.py` | Paired task test: same questions, seeds and engine for each pack |
+| `results/` | Scorer output for the fidelity and task tables |
 
 ## Use
 
